@@ -5,9 +5,8 @@ body{margin:0;background:#000;color:#000;font:17px/1.65 system-ui,-apple-system,
 a{color:var(--accent)}
 header{position:sticky;top:0;background:transparent;border-bottom:1px solid rgba(0,0,0,.35);z-index:5}
 nav .logo{font-weight:700;margin-right:auto}
-nav a{color:#fff;background:#000;text-decoration:none;font-size:15px;padding:7px 18px;border-radius:999px;transition:box-shadow .25s}
-nav a:hover,nav .logo:hover{color:#fff;background:#000;box-shadow:0 0 18px rgba(60,200,230,.8)}main{max-width:860px;margin:auto;padding:0 20px 60px}
-.hero{display:flex;gap:36px;align-items:center;padding:56px 0 30px;flex-wrap:wrap}
+nav a{color:#000;background:none;text-decoration:none;font-size:15px;font-weight:600;padding:7px 14px;border-radius:0;border-top:2px solid transparent;transition:border-color .2s}
+nav a:hover,nav .logo:hover{color:#000;background:none;box-shadow:none;border-top-color:#000}.hero{display:flex;gap:36px;align-items:center;padding:56px 0 30px;flex-wrap:wrap}
 .hero img{width:190px;height:190px;object-fit:cover;border-radius:50%;border:3px solid #fff;opacity:0;animation:fadeIn 3s ease .3s forwards}
 @keyframes fadeIn{to{opacity:1}}
 .hero h1{font-size:2.4rem;margin:0 0 8px;line-height:1.15;color:#000}
