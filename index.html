@@ -97,5 +97,17 @@
 </section>
 </main>
 <footer>&copy; 2026 Ashly Alvarez</footer>
+<script>
+(function(){
+  var v=document.querySelector('.bg'),h=document.querySelector('.hero');
+  function update(){
+    var end=h.offsetTop+h.offsetHeight-80;
+    var p=Math.min(Math.max(window.scrollY/end,0),1);
+    v.style.filter='blur('+(p*10).toFixed(1)+'px)';
+  }
+  window.addEventListener('scroll',update,{passive:true});
+  update();
+})();
+</script>
 </body>
 </html>
