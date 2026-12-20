@@ -3,7 +3,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:#000;color:var(--text);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--accent)}
-header{position:sticky;top:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:5}
+header{position:sticky;top:0;background:transparent;border-bottom:1px solid var(--line);z-index:5}
 nav{max-width:860px;margin:auto;padding:14px 20px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 nav .logo{font-weight:700;margin-right:auto;color:#fff;text-decoration:none}
 nav a{color:#fff;text-decoration:none;font-size:15px;padding:6px 14px;border-radius:999px;transition:background .25s,box-shadow .25s}
@@ -26,5 +26,5 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0}
 .card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .status.ongoing{border-color:var(--accent);color:var(--accent)}
 .bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-body::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:-1;pointer-events:none}
+body::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:-1;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.bg{display:none}}
