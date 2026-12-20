@@ -5,6 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reading log | Ashly Alvarez</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.stat{background:#0d2f2e;border:1px solid #1d4a48;border-radius:12px;padding:10px 18px;color:#e5f1ee;min-width:110px}
+.stat b{display:block;font-size:1.6rem;color:#5fd0c0;line-height:1.2}
+.stat span{font-size:13px;color:#9bb9b4}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 20px}
+.tools input{flex:1;min-width:180px;padding:9px 14px;border-radius:999px;border:1px solid #1d4a48;background:#0d2f2e;color:#e5f1ee;font:inherit;font-size:15px}
+.tools input::placeholder{color:#9bb9b4}
+.pill{padding:7px 16px;border-radius:999px;border:1px solid #1d4a48;background:#0d2f2e;color:#e5f1ee;font:inherit;font-size:14px;cursor:pointer}
+.pill.on{background:#5fd0c0;color:#07201f;border-color:#5fd0c0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.book{background:#0d2f2e;border:1px solid #1d4a48;border-left:4px solid #9bb9b4;border-radius:12px;padding:16px 18px;color:#e5f1ee;display:flex;flex-direction:column;gap:6px}
+.book.finished{border-left-color:#5fd0c0}
+.book.reading{border-left-color:#f2c14e}
+.book h3{margin:0;font-size:1.05rem;line-height:1.3;color:#e5f1ee}
+.book .by{color:#9bb9b4;font-size:14px}
+.book .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#9bb9b4}
+.tag{border:1px solid #5fd0c0;color:#5fd0c0;border-radius:999px;padding:1px 10px;font-size:12px}
+.stars{color:#f2c14e;letter-spacing:2px}
+.book p{margin:4px 0 0;font-size:14px;color:#cfe3df}
+.book a{color:#5fd0c0;font-size:14px;margin-top:auto}
+.empty{color:#000}
+.pills{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+</style>
 </head>
 <body>
 <video class="bg" autoplay muted loop playsinline aria-hidden="true"><source src="assets/background.mp4" type="video/mp4"></video>
@@ -15,15 +39,30 @@
 <main>
 <section>
 <h2>Reading log</h2>
-<p class="meta">AI safety papers and other reading. This page loads from a spreadsheet, so new rows show up automatically.</p>
-<div id="log"><p class="meta">Loading...</p></div>
+<p class="empty">AI safety papers and other reading, updated from my Google Sheet.</p>
+<div class="stats" id="stats"></div>
+<div class="tools"><input id="q" type="search" placeholder="Search title, author, or notes"><div class="pills" id="pills"></div><div class="pills" id="tpills"></div></div>
+<div class="grid" id="log"><p class="empty">Loading...</p></div>
 </section>
 </main>
 <footer>&copy; 2026 Ashly Alvarez</footer>
 <script>
-// Where the log comes from. Keep "reading-log.csv" to use the file in this folder,
-// or paste a Google Sheets "Publish to web" CSV link here to update without touching GitHub.
-const LOG_URL = "reading-log.csv";
+// Paste your Google Sheets "Publish to web" CSV link between the quotes.
+// Leave it empty to use the reading-log.csv file in this folder instead.
+const LOG_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQOhel5C0FVo3AdklG5Pa5CFNnwwiX6_x_RL6JP4zzODlry605u882uRqyNglPB7YbdvEiOjJxj-mGA/pub?output=csv";
+
+const SRC = LOG_URL || "reading-log.csv";
+const ALIASES = {
+  title:["title","book","paper","name","reading"],
+  author:["author","authors","author / institute","institute","by","writer"],
+  status:["status","progress","state","completed"],
+  date:["date","date read","finished","date finished","read on"],
+  notes:["notes","note","comments","thoughts","takeaway","summary"],
+  rating:["rating","stars","score"],
+  type:["type","category","kind","topic","tags"],
+  link:["link","url","website"]
+};
+let items=[], state={q:"",status:"all",type:"all"};
 
 function parseCSV(t){
   const rows=[];let row=[],cell="",q=false;
@@ -38,24 +77,68 @@ function parseCSV(t){
   if(cell||row.length){row.push(cell);rows.push(row)}
   return rows.filter(r=>r.some(x=>x.trim()));
 }
-function esc(s){return (s||"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]))}
+const esc=s=>(s||"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const cls=s=>/finish|done|complete/i.test(s)?"finished":/reading|progress|current/i.test(s)?"reading":"";
 
-fetch(LOG_URL).then(r=>r.text()).then(t=>{
+function load(rows){
+  const norm=x=>x.trim().toLowerCase();
+  let hi=rows.findIndex(r=>{const c=r.map(norm);
+    return c.some(x=>ALIASES.title.includes(x))&&c.some(x=>ALIASES.author.includes(x)||ALIASES.link.includes(x))});
+  if(hi<0) hi=0;
+  const h=rows[hi].map(norm);
+  const idx={};
+  for(const k in ALIASES) idx[k]=h.findIndex(x=>ALIASES[k].includes(x));
+  const yesNo=idx.status>=0&&h[idx.status]==="completed";
+  const get=(r,k)=>idx[k]>=0?(r[idx[k]]||"").trim():"";
+  items=rows.slice(hi+1).map((r,i)=>{
+    let st=get(r,"status");
+    if(yesNo) st=/^(yes|y|true|done|x)$/i.test(st)?"Completed":"To read";
+    let link=get(r,"link");
+    if(link&&!/^https?:\/\//i.test(link)&&/^[\w.-]+\.[a-z]{2,}\//i.test(link)) link="https://"+link;
+    return {i,title:get(r,"title"),author:get(r,"author"),status:st,date:get(r,"date"),
+      notes:get(r,"notes"),rating:get(r,"rating"),type:get(r,"type"),link};
+  }).filter(x=>x.title);
+  items.sort((a,b)=>{const da=Date.parse(a.date),db=Date.parse(b.date);
+    if(!isNaN(da)&&!isNaN(db)&&da!==db) return db-da; return b.i-a.i});
+}
+
+function pills(list,key,cur){
+  return ["all",...list].map(v=>`<button class="pill ${cur===v?"on":""}" data-${key}="${esc(v)}">${v==="all"?(key==="s"?"All":"All types"):esc(v)}</button>`).join("");
+}
+
+function render(){
+  const statuses=[...new Set(items.map(x=>x.status).filter(Boolean))];
+  const types=[...new Set(items.map(x=>x.type).filter(Boolean))];
+  const count=s=>items.filter(x=>x.status===s).length;
+  document.getElementById("stats").innerHTML=
+    `<div class="stat"><b>${items.length}</b><span>Total</span></div>`+
+    statuses.map(s=>`<div class="stat"><b>${count(s)}</b><span>${esc(s)}</span></div>`).join("");
+  document.getElementById("pills").innerHTML=statuses.length>1?pills(statuses,"s",state.status):"";
+  document.getElementById("tpills").innerHTML=types.length>1?pills(types,"t",state.type):"";
+  const q=state.q.toLowerCase();
+  const shown=items.filter(x=>(state.status==="all"||x.status===state.status)&&
+    (state.type==="all"||x.type===state.type)&&
+    (!q||(x.title+" "+x.author+" "+x.notes+" "+x.type).toLowerCase().includes(q)));
+  document.getElementById("log").innerHTML=shown.length?shown.map(x=>{
+    const n=Math.round(parseFloat(x.rating));
+    const stars=n>=1&&n<=5?`<span class="stars">${"★".repeat(n)}${"☆".repeat(5-n)}</span>`:"";
+    const link=/^https?:\/\//i.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">Open link</a>`:"";
+    return `<div class="book ${cls(x.status)}"><h3>${esc(x.title)}</h3>
+      ${x.author?`<div class="by">${esc(x.author)}</div>`:""}
+      <div class="row">${x.type?`<span class="tag">${esc(x.type)}</span>`:""}${x.status?`<span>${esc(x.status)}</span>`:""}${x.date?`<span>${esc(x.date)}</span>`:""}${stars}</div>
+      ${x.notes?`<p>${esc(x.notes)}</p>`:""}${link}</div>`}).join("")
+    :'<p class="empty">Nothing matches yet.</p>';
+}
+
+document.addEventListener("click",e=>{const b=e.target.closest(".pill");if(!b)return;
+  if(b.dataset.s!==undefined) state.status=b.dataset.s; else state.type=b.dataset.t; render()});
+document.getElementById("q").addEventListener("input",e=>{state.q=e.target.value;render()});
+
+fetch(SRC+(SRC.includes("?")?"&":"?")+"t="+Date.now()).then(r=>r.text()).then(t=>{
   const rows=parseCSV(t);
-  const box=document.getElementById("log");
-  if(rows.length<2){box.innerHTML='<p class="meta">Nothing logged yet.</p>';return}
-  const h=rows[0].map(x=>x.trim().toLowerCase());
-  const col=n=>h.indexOf(n);
-  const items=rows.slice(1).map(r=>({
-    title:r[col("title")],author:r[col("author")],status:r[col("status")],
-    date:r[col("date")],notes:r[col("notes")]
-  })).reverse();
-  box.innerHTML=items.map(i=>`<div class="card">
-    <h3>${esc(i.title)}</h3>
-    <p class="meta">${esc(i.author)}${i.date?" &middot; "+esc(i.date):""}</p>
-    ${i.status?`<span class="status">${esc(i.status)}</span>`:""}
-    ${i.notes?`<p>${esc(i.notes)}</p>`:""}</div>`).join("");
-}).catch(()=>{document.getElementById("log").innerHTML='<p class="meta">Could not load the reading log.</p>'});
+  if(rows.length<2){document.getElementById("log").innerHTML='<p class="empty">Nothing logged yet.</p>';return}
+  load(rows);render();
+}).catch(()=>{document.getElementById("log").innerHTML='<p class="empty">Could not load the reading log.</p>'});
 </script>
 </body>
 </html>
