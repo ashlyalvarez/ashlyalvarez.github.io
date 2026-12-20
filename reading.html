@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading log | Ashly Alvarez</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav>
+<a class="logo" href="index.html">Ashly Alvarez</a>
+<a href="index.html#about">About</a><a href="index.html#projects">Projects</a><a href="index.html#experience">Experience</a><a href="reading.html">Reading</a>
+</nav></header>
+<main>
+<section>
+<h2>Reading log</h2>
+<p class="meta">AI safety papers and other reading. This page loads from a spreadsheet, so new rows show up automatically.</p>
+<div id="log"><p class="meta">Loading...</p></div>
+</section>
+</main>
+<footer>&copy; 2026 Ashly Alvarez</footer>
+<script>
+// Where the log comes from. Keep "reading-log.csv" to use the file in this folder,
+// or paste a Google Sheets "Publish to web" CSV link here to update without touching GitHub.
+const LOG_URL = "reading-log.csv";
+
+function parseCSV(t){
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c=='"'&&t[i+1]=='"'){cell+='"';i++} else if(c=='"'){q=false} else cell+=c }
+    else if(c=='"') q=true;
+    else if(c==","){row.push(cell);cell=""}
+    else if(c=="\n"||c=="\r"){ if(c=="\r"&&t[i+1]=="\n")i++; row.push(cell);rows.push(row);row=[];cell="" }
+    else cell+=c;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function esc(s){return (s||"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]))}
+
+fetch(LOG_URL).then(r=>r.text()).then(t=>{
+  const rows=parseCSV(t);
+  const box=document.getElementById("log");
+  if(rows.length<2){box.innerHTML='<p class="meta">Nothing logged yet.</p>';return}
+  const h=rows[0].map(x=>x.trim().toLowerCase());
+  const col=n=>h.indexOf(n);
+  const items=rows.slice(1).map(r=>({
+    title:r[col("title")],author:r[col("author")],status:r[col("status")],
+    date:r[col("date")],notes:r[col("notes")]
+  })).reverse();
+  box.innerHTML=items.map(i=>`<div class="card">
+    <h3>${esc(i.title)}</h3>
+    <p class="meta">${esc(i.author)}${i.date?" &middot; "+esc(i.date):""}</p>
+    ${i.status?`<span class="status">${esc(i.status)}</span>`:""}
+    ${i.notes?`<p>${esc(i.notes)}</p>`:""}</div>`).join("");
+}).catch(()=>{document.getElementById("log").innerHTML='<p class="meta">Could not load the reading log.</p>'});
+</script>
+</body>
+</html>
