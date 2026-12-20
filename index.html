@@ -103,7 +103,7 @@
   function update(){
     var end=h.offsetTop+h.offsetHeight-80;
     var p=Math.min(Math.max(window.scrollY/end,0),1);
-    v.style.filter='blur('+(p*10).toFixed(1)+'px)';
+    v.style.filter='grayscale(1) brightness(1.3) contrast(1.1) blur('+(3+p*20).toFixed(1)+'px)';
   }
   window.addEventListener('scroll',update,{passive:true});
   update();
