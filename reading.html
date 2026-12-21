@@ -49,6 +49,7 @@
 .actions{margin-top:auto;display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding-top:6px}
 .book .actions a{margin-top:0}
 .book a.nb{background:#07201f;color:#fff;text-decoration:none;padding:6px 14px;border-radius:999px;font-size:13px}
+.book,.book p,.book h3{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -118,8 +119,10 @@ function load(rows){
     if(yesNo) st=/^(yes|y|true|done|x)$/i.test(st)?"Completed":"To read";
     let link=get(r,"link");
     if(link&&!/^https?:\/\//i.test(link)&&/^[\w.-]+\.[a-z]{2,}\//i.test(link)) link="https://"+link;
+    let nt=get(r,"notes"),nl=get(r,"notesLink");
+    if(/^https?:\/\/\S+$/i.test(nt)){ if(!nl) nl=nt; nt=""; }
     return {i,title:get(r,"title"),author:get(r,"author"),status:st,date:get(r,"date"),
-      notes:get(r,"notes"),rating:get(r,"rating"),type:get(r,"type"),link,notesLink:get(r,"notesLink")};
+      notes:nt,rating:get(r,"rating"),type:get(r,"type"),link,notesLink:nl};
   }).filter(x=>x.title);
   items.sort((a,b)=>{const da=Date.parse(a.date),db=Date.parse(b.date);
     if(!isNaN(da)&&!isNaN(db)&&da!==db) return db-da; return b.i-a.i});
