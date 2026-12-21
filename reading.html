@@ -46,6 +46,9 @@
 .book .stars{color:#07201f}
 .book a{color:#07201f;font-weight:600;text-decoration:underline}
 .book[class*="t-"] .tag,.book .tag{border-color:#07201f;color:#07201f}
+.actions{margin-top:auto;display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding-top:6px}
+.book .actions a{margin-top:0}
+.book a.nb{background:#07201f;color:#fff;text-decoration:none;padding:6px 14px;border-radius:999px;font-size:13px}
 </style>
 </head>
 <body>
@@ -78,7 +81,8 @@ const ALIASES = {
   notes:["notes","note","comments","thoughts","takeaway","summary"],
   rating:["rating","stars","score"],
   type:["type","category","kind","topic","tags"],
-  link:["link","url","website"]
+  link:["link","url","website"],
+  notesLink:["notes link","notes doc","notes url","essay","essay link","doc","doc link"]
 };
 let items=[], state={q:"",status:"all",type:"all"};
 
@@ -115,7 +119,7 @@ function load(rows){
     let link=get(r,"link");
     if(link&&!/^https?:\/\//i.test(link)&&/^[\w.-]+\.[a-z]{2,}\//i.test(link)) link="https://"+link;
     return {i,title:get(r,"title"),author:get(r,"author"),status:st,date:get(r,"date"),
-      notes:get(r,"notes"),rating:get(r,"rating"),type:get(r,"type"),link};
+      notes:get(r,"notes"),rating:get(r,"rating"),type:get(r,"type"),link,notesLink:get(r,"notesLink")};
   }).filter(x=>x.title);
   items.sort((a,b)=>{const da=Date.parse(a.date),db=Date.parse(b.date);
     if(!isNaN(da)&&!isNaN(db)&&da!==db) return db-da; return b.i-a.i});
@@ -142,10 +146,11 @@ function render(){
     const n=Math.round(parseFloat(x.rating));
     const stars=n>=1&&n<=5?`<span class="stars">${"★".repeat(n)}${"☆".repeat(5-n)}</span>`:"";
     const link=/^https?:\/\//i.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">Open link</a>`:"";
+    const nb=/^https?:\/\//i.test(x.notesLink)?`<a class="nb" href="${esc(x.notesLink)}" target="_blank" rel="noopener">Read my notes</a>`:"";
     return `<div class="book ${cls(x.status)} t-${slug(x.type)}"><h3>${esc(x.title)}</h3>
       ${x.author?`<div class="by">${esc(x.author)}</div>`:""}
       <div class="row">${x.type?`<span class="tag">${esc(x.type)}</span>`:""}${x.status?`<span>${esc(x.status)}</span>`:""}${x.date?`<span>${esc(x.date)}</span>`:""}${stars}</div>
-      ${x.notes?`<p>${esc(x.notes)}</p>`:""}${link}</div>`}).join("")
+      ${x.notes?`<p>${esc(x.notes)}</p>`:""}<div class="actions">${link}${nb}</div></div>`}).join("")
     :'<p class="empty">Nothing matches yet.</p>';
 }
 
