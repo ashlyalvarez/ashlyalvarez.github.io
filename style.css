@@ -43,3 +43,7 @@ body .pill.on{background:var(--blue);color:var(--ink);border-color:var(--ink)}
 body .book,body .book[class*="t-"]{border:2px solid var(--ink);border-radius:0}
 body .book a.nb{border-radius:0}
 @media (prefers-reduced-motion:reduce){.hero img{animation:none;opacity:1}}
+.hero img{border-radius:60% 40% 55% 45% / 50% 55% 45% 50%;animation:fadeIn 3s ease .3s forwards,blob 9s ease-in-out infinite,float 6s ease-in-out infinite}
+@keyframes blob{0%,100%{border-radius:60% 40% 55% 45% / 50% 55% 45% 50%}33%{border-radius:45% 55% 40% 60% / 55% 45% 60% 40%}66%{border-radius:55% 45% 60% 40% / 40% 60% 45% 55%}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.hero img{animation:none;opacity:1;border-radius:50%}}
